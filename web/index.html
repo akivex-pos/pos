@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="A new Flutter project.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="sistema_pos">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>sistema_pos</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+
+  <!-- Carga de los SDK de Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-messaging-compat.js"></script>
+
+  <script>
+    // Configuración de tu proyecto de Firebase (ya la tenemos)
+    const firebaseConfig = {
+      apiKey: "AIzaSyBUdfrkNIo2wOSgxrFyIf0sCUhCskqX72U",
+      authDomain: "pos-app-microdato-2026.firebaseapp.com",
+      projectId: "pos-app-microdato-2026",
+      storageBucket: "pos-app-microdato-2026.firebasestorage.app",
+      messagingSenderId: "777041636624",
+      appId: "1:777041636624:web:7269ea3f7bd35b24624995",
+      measurementId: "G-ZLKK3YBG8G"
+    };
+
+    // Inicializa Firebase en el contexto de la página
+    firebase.initializeApp(firebaseConfig);
+
+    // Registra el Service Worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/firebase-messaging-sw.js')
+        .then(function(registration) {
+          console.log('Firebase Service Worker registrado con éxito:', registration);
+        }).catch(function(error) {
+          console.log('Error al registrar el Service Worker de Firebase:', error);
+        });
+    }
+  </script>
+
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

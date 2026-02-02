@@ -1,0 +1,71 @@
+name: sistema_pos
+description: "Sistema POS para Restaurantes - MicroDato."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Comunicación con Backend
+  http: ^1.1.0
+  dio: ^5.4.3+1
+
+  # Formateo de Moneda y Fechas
+  intl: ^0.20.2
+
+  # Selección de Archivos (Para el Excel)
+  file_picker: ^10.3.10
+
+  # Utilidades Web (necesario para file_picker en web y descargas)
+  universal_html: ^2.2.4
+
+  # Almacenamiento seguro
+  flutter_secure_storage: ^10.0.0
+
+  # Manejo de estado
+  provider: ^6.1.2
+
+  # Gráficos
+  fl_chart: ^1.1.1
+
+  # Efecto de carga
+  shimmer: ^3.0.0
+
+  # Animaciones
+  lottie: ^3.1.2
+  confetti: ^0.8.0
+
+  # UI
+  flutter_typeahead: ^5.2.0
+
+  # Abrir URLs
+  url_launcher: ^6.3.0
+
+  # Firebase
+  firebase_core: ^4.4.0
+  firebase_messaging: ^16.1.1
+
+  # Escáner de Códigos
+  mobile_scanner: ^7.1.4
+  vibration: ^3.1.5
+  
+  # JWT Decode
+  jwt_decode: ^0.3.1
+
+  # Iconos estilo iOS
+  cupertino_icons: ^1.0.8
+
+  stomp_dart_client: ^3.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

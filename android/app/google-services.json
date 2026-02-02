@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "777041636624",
+    "project_id": "pos-app-microdato-2026",
+    "storage_bucket": "pos-app-microdato-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:777041636624:android:80e0df7253e1bc5a624995",
+        "android_client_info": {
+          "package_name": "com.example.sistema_pos"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD0BbH62D1lqZKd7Kc8UkQzrM5lMJq0P74"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
