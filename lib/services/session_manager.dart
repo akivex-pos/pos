@@ -22,6 +22,9 @@ class SessionManager {
     required String token,
     required String role,
   }) async {
+    debugPrint(
+      '[SessionManager] -> Guardando sesión. Rol: $role, token length: ${token.length}',
+    );
     await _storage.write(key: _keyToken, value: token);
     await _storage.write(key: _keyRole, value: role);
   }
@@ -32,7 +35,9 @@ class SessionManager {
 
   Future<bool> isLoggedIn() async {
     final token = await _storage.read(key: _keyToken);
-    return token != null && token.isNotEmpty;
+    final logged = token != null && token.isNotEmpty;
+    debugPrint('[SessionManager] -> isLoggedIn? $logged');
+    return logged;
   }
 
   // Preferencia de tema -------------------------------------------------------
@@ -53,6 +58,7 @@ class SessionManager {
 
   /// Borra todos los datos de la sesión (sin navegar).
   Future<void> clearSession() async {
+    debugPrint('[SessionManager] -> clearSession() llamado. Borrando storage.');
     await _storage.deleteAll();
   }
 }

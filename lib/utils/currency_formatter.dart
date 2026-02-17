@@ -11,3 +11,10 @@ class CopFormatter {
 
   static String format(num value) => _cop.format(value);
 }
+
+// Alias para compatibilidad con widgets AKIVEX
+class CurrencyFormatter {
+  CurrencyFormatter._();
+
+  static String format(num value) => CopFormatter.format(value);
+}

@@ -65,6 +65,8 @@ class _ShiftScreenState extends State<ShiftScreen> {
 
     if (shift == null) return;
 
+    // Inicializamos los campos de conteo con lo que ya tenga reportado el turno,
+    // o 0 si viene en blanco.
     for (final t in shift.totals) {
       _reportedControllers[t.paymentMethod] = TextEditingController(
         text: t.reportedAmount.toStringAsFixed(0),
@@ -164,11 +166,11 @@ class _ShiftScreenState extends State<ShiftScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () {
-              // TODO: exportToCsv / imprimir
-            },
-            child: const Text('Imprimir Cierre'),
-          ),
+          onPressed: () async {
+          await exportToCsv();
+          },
+      child: const Text('Imprimir Cierre'),
+    ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('CERRAR'),
@@ -298,6 +300,7 @@ class _ShiftScreenState extends State<ShiftScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Panel de totales esperados (solo visual)
         Expanded(
           flex: 2,
           child: FutureBuilder<Map<String, double>>(
@@ -320,9 +323,10 @@ class _ShiftScreenState extends State<ShiftScreen> {
           ),
         ),
         const SizedBox(width: 16),
+        // Panel de conteo físico (ciego)
         Expanded(
           flex: 3,
-          child: _buildCountAndDiffTable(),
+          child: _buildCountTableBlind(),
         ),
       ],
     );
@@ -330,9 +334,9 @@ class _ShiftScreenState extends State<ShiftScreen> {
 
   Widget _buildSummaryBars(Map<String, double> summary) {
     final total = summary.values.fold<double>(0, (a, b) => a + b);
-    double _ratio(double v) => total <= 0 ? 0 : (v / total).clamp(0, 1);
+    double ratio(double v) => total <= 0 ? 0 : (v / total).clamp(0, 1);
 
-    Color _colorFor(String method) {
+    Color colorFor(String method) {
       switch (method) {
         case 'CASH':
           return Colors.green;
@@ -370,15 +374,15 @@ class _ShiftScreenState extends State<ShiftScreen> {
                         child: Container(
                           height: 12,
                           decoration: BoxDecoration(
-                            color: _colorFor(e.key).withOpacity(0.15),
+                            color: colorFor(e.key).withOpacity(0.15),
                             borderRadius: BorderRadius.circular(999),
                           ),
                           alignment: Alignment.centerLeft,
                           child: FractionallySizedBox(
-                            widthFactor: _ratio(e.value),
+                            widthFactor: ratio(e.value),
                             child: Container(
                               decoration: BoxDecoration(
-                                color: _colorFor(e.key),
+                                color: colorFor(e.key),
                                 borderRadius: BorderRadius.circular(999),
                               ),
                             ),
@@ -410,7 +414,8 @@ class _ShiftScreenState extends State<ShiftScreen> {
     }
   }
 
-  Widget _buildCountAndDiffTable() {
+  /// Tabla de conteo físico *ciega*: solo Método + Contado + Nota.
+  Widget _buildCountTableBlind() {
     final methods = _reportedControllers.keys.toList()..sort();
 
     return Card(
@@ -420,7 +425,7 @@ class _ShiftScreenState extends State<ShiftScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Conteo físico y diferencias',
+              'Conteo físico por método',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
             ),
             const SizedBox(height: 12),
@@ -429,11 +434,9 @@ class _ShiftScreenState extends State<ShiftScreen> {
                 child: Table(
                   columnWidths: const {
                     0: FlexColumnWidth(2),
-                    1: FlexColumnWidth(2),
-                    2: FlexColumnWidth(2),
-                    3: FlexColumnWidth(2),
+                    1: FlexColumnWidth(3),
                   },
-                  border: TableBorder(
+                  border: const TableBorder(
                     horizontalInside: BorderSide(
                       color: Colors.grey,
                       width: 0.3,
@@ -452,28 +455,14 @@ class _ShiftScreenState extends State<ShiftScreen> {
                         Padding(
                           padding: EdgeInsets.all(6),
                           child: Text(
-                            'Esperado',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                        Padding(
-                          padding: EdgeInsets.all(6),
-                          child: Text(
                             'Contado',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                        Padding(
-                          padding: EdgeInsets.all(6),
-                          child: Text(
-                            'Diferencia',
                             style: TextStyle(fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],
                     ),
                     for (final method in methods)
-                      _buildCountRow(method: method),
+                      _buildBlindCountRow(method: method),
                   ],
                 ),
               ),
@@ -493,24 +482,15 @@ class _ShiftScreenState extends State<ShiftScreen> {
     );
   }
 
-  TableRow _buildCountRow({required String method}) {
+  TableRow _buildBlindCountRow({required String method}) {
     final controller =
         _reportedControllers[method] ?? TextEditingController(text: '0');
-    final expected = 0.0; // pendiente de cruzar con summary si quieres
-    final counted =
-        double.tryParse(controller.text.replaceAll(',', '.')) ?? 0;
-    final diff = expected - counted;
-    final hasDiff = diff.abs() > 0.009;
 
     return TableRow(
       children: [
         Padding(
           padding: const EdgeInsets.all(6),
           child: Text(_labelForMethod(method)),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(6),
-          child: Text(CopFormatter.format(expected)),
         ),
         Padding(
           padding: const EdgeInsets.all(4),
@@ -525,16 +505,6 @@ class _ShiftScreenState extends State<ShiftScreen> {
               border: OutlineInputBorder(),
             ),
             onChanged: (_) => setState(() {}),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(6),
-          child: Text(
-            CopFormatter.format(diff),
-            style: TextStyle(
-              color: hasDiff ? Colors.red : Colors.green,
-              fontWeight: FontWeight.w600,
-            ),
           ),
         ),
       ],
@@ -563,7 +533,7 @@ class _ShiftScreenState extends State<ShiftScreen> {
             2: FlexColumnWidth(2),
             3: FlexColumnWidth(2),
           },
-          border: TableBorder(
+          border: const TableBorder(
             horizontalInside: BorderSide(
               color: Colors.grey,
               width: 0.3,
@@ -640,6 +610,37 @@ class _ShiftScreenState extends State<ShiftScreen> {
   }
 
   Future<void> exportToCsv() async {
-    // TODO
+    final shift = _currentShift;
+    if (shift == null || shift.totals.isEmpty) {
+      _showSnack('No hay datos de totales para exportar', isError: true);
+      return;
+    }
+
+    final buffer = StringBuffer();
+    buffer.writeln('Metodo,Esperado,Reportado,Diferencia');
+
+    for (final t in shift.totals) {
+      buffer.writeln(
+        '${t.paymentMethod},'
+            '${t.expectedAmount.toStringAsFixed(2)},'
+            '${t.reportedAmount.toStringAsFixed(2)},'
+            '${t.difference.toStringAsFixed(2)}',
+      );
+    }
+
+    if (_notesController.text.trim().isNotEmpty) {
+      buffer.writeln();
+      buffer.writeln('Notas,${_notesController.text.trim()}');
+    }
+
+    final csvContent = buffer.toString();
+
+    // TODO: aquí decides qué hacer con csvContent:
+    // - Guardar en archivo
+    // - Compartir (share_plus)
+    // - Enviarlo por email, etc.
+    _showSnack('CSV de cierre generado en memoria (falta guardarlo/compartir).');
+    debugPrint(csvContent);
   }
+
 }

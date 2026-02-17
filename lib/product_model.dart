@@ -1,5 +1,7 @@
 import 'models/supplier.dart';
 
+enum ProductType { STOCKABLE, SERVICE, COMPOSED }
+
 class Product {
   final int? id;
   final String name;
@@ -18,6 +20,11 @@ class Product {
   final Supplier? supplier;
   final double lastPurchasePrice;
 
+  // Nuevos campos para el Modelo Universal
+  final ProductType type;
+  final String? sku;
+  final String? barcode;
+
   Product({
     this.id,
     required this.name,
@@ -30,7 +37,13 @@ class Product {
     required this.active,
     this.supplier,
     required this.lastPurchasePrice,
+    this.type = ProductType.STOCKABLE, // Por defecto es stockable para compatibilidad
+    this.sku,
+    this.barcode,
   });
+
+  // Getter de conveniencia para la UI
+  bool get isService => type == ProductType.SERVICE;
 
   factory Product.fromJson(Map<String, dynamic> json) {
     // Nombre de categoría (para mostrar)
@@ -57,6 +70,16 @@ class Product {
       categoryId = (json['categoryId'] as num).toInt();
     }
 
+    // Mapeo del tipo de producto
+    ProductType productType = ProductType.STOCKABLE;
+    if (json['type'] != null) {
+      final typeStr = json['type'].toString().toUpperCase();
+      productType = ProductType.values.firstWhere(
+        (e) => e.name == typeStr,
+        orElse: () => ProductType.STOCKABLE,
+      );
+    }
+
     return Product(
       id: json['id'] as int?,
       name: (json['name'] as String?) ?? 'Producto sin nombre',
@@ -74,6 +97,9 @@ class Product {
           : null,
       lastPurchasePrice:
       (json['lastPurchasePrice'] as num?)?.toDouble() ?? 0.0,
+      type: productType,
+      sku: json['sku'] as String?,
+      barcode: json['barcode'] as String?,
     );
   }
 
@@ -89,6 +115,9 @@ class Product {
     bool? active,
     Supplier? supplier,
     double? lastPurchasePrice,
+    ProductType? type,
+    String? sku,
+    String? barcode,
   }) {
     return Product(
       id: id ?? this.id,
@@ -104,6 +133,9 @@ class Product {
       supplier: supplier ?? this.supplier,
       lastPurchasePrice:
       lastPurchasePrice ?? this.lastPurchasePrice,
+      type: type ?? this.type,
+      sku: sku ?? this.sku,
+      barcode: barcode ?? this.barcode,
     );
   }
 
@@ -114,12 +146,14 @@ class Product {
       'name': name,
       'description': description,
       'price': price,
-      'categoryId': categoryId,        // <--- clave para el PUT
+      'categoryId': categoryId,
       'stock': stock,
       'lowStockThreshold': lowStockThreshold,
       'active': active,
       'lastPurchasePrice': lastPurchasePrice,
-      // supplier suele manejarse por otro flujo; se omite aquí salvo que tu DTO lo requiera
+      'type': type.name, // Enviamos el nombre del enum (STOCKABLE, SERVICE, etc.)
+      'sku': sku,
+      'barcode': barcode,
     };
   }
 }

@@ -19,6 +19,8 @@ import 'services/dio_interceptor.dart';
 import 'models/shift.dart';
 import 'models/shift_total.dart';
 import 'models/pos_transaction.dart';
+import 'models/business_config.dart';
+import 'models/register_request.dart';
 
 /// Excepción semántica para mesa sin orden activa
 class NoActiveOrderException implements Exception {
@@ -42,19 +44,32 @@ class ApiService {
   factory ApiService() {
     final dio = Dio(
       BaseOptions(
-        baseUrl: 'http://localhost:8080/api',
+        baseUrl: 'http://192.168.2.33:8080/api',
         connectTimeout: const Duration(seconds: 5),
         receiveTimeout: const Duration(seconds: 5),
       ),
     );
 
-    // Interceptor configurado una sola vez
     dio.interceptors.add(DioInterceptor());
 
     return ApiService._internal(dio);
   }
 
   ApiService._internal(this._dio);
+
+  // ---------------------------------------------------------------------------
+  // CONFIGURACIÓN (NUEVO)
+  // ---------------------------------------------------------------------------
+
+  Future<BusinessConfig> getBusinessRules() async {
+    try {
+      final response = await _dio.get('/v1/config/business-rules');
+      return BusinessConfig.fromJson(response.data);
+    } catch (e) {
+      debugPrint('Error cargando business rules, usando GASTRO por defecto: $e');
+      return BusinessConfig.defaultGastro();
+    }
+  }
 
   // ---------------------------------------------------------------------------
   // AUTENTICACIÓN
@@ -73,6 +88,14 @@ class ApiService {
         throw data['message'];
       }
       throw 'Error de autenticación';
+    }
+  }
+
+  Future<void> register(RegisterRequest data) async {
+    try {
+      await _dio.post('/auth/register', data: data.toJson());
+    } on DioException catch (e) {
+      throw e.response?.data['message'] ?? 'Error en el registro';
     }
   }
 

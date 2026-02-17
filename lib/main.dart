@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:provider/provider.dart' as provider_pkg;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import 'models/auth_user.dart';
 import 'ProductManagementScreen.dart';
@@ -24,6 +26,14 @@ import 'sales_summary_model.dart';
 import 'DashboardWidget.dart';
 import 'login_screen.dart';
 
+// AKIVEX Services
+import 'core/analytics/analytics_service.dart';
+import 'core/cache/cache_manager.dart';
+import 'core/network/websocket_client.dart';
+import 'core/offline/offline_manager.dart';
+import 'core/sync/sync_manager.dart';
+import 'core/theme/app_theme.dart';
+
 // Tokens de diseño
 const kError = Color(0xFFD32F2F); // Carmine Red
 const kBgNeutral = Color(0xFFF5F5F5); // Light Gray
@@ -33,19 +43,61 @@ const kTextSecondary = Color(0xFF9E9E9E); // Mid Gray;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Inicializar Firebase
+  try {
+    await Firebase.initializeApp();
+    debugPrint('✅ Firebase inicializado correctamente');
+  } catch (e) {
+    debugPrint('⚠️ Firebase no disponible: $e');
+  }
+
+  // Inicializar Analytics
+  try {
+    await AnalyticsService.instance.initialize();
+    debugPrint('✅ Analytics inicializado correctamente');
+  } catch (e) {
+    debugPrint('⚠️ Analytics no disponible: $e');
+  }
+
+  // Inicializar Cache Manager
+  try {
+    await CacheManager.instance.initialize();
+    debugPrint('✅ Cache Manager inicializado correctamente');
+  } catch (e) {
+    debugPrint('⚠️ Cache Manager no disponible: $e');
+  }
+
+  // Inicializar Offline Manager
+  try {
+    await OfflineManager.instance.initialize();
+    debugPrint('✅ Offline Manager inicializado correctamente');
+  } catch (e) {
+    debugPrint('⚠️ Offline Manager no disponible: $e');
+  }
+
+  // Inicializar Sync Manager
+  try {
+    await SyncManager.instance.initialize();
+    debugPrint('✅ Sync Manager inicializado correctamente');
+  } catch (e) {
+    debugPrint('⚠️ Sync Manager no disponible: $e');
+  }
+
   runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(
-          create: (_) {
-            final auth = AuthService();
-            auth.initialize();
-            return auth;
-          },
-        ),
-        ChangeNotifierProvider(create: (_) => UserManagementProvider()),
-      ],
-      child: const AppEntry(),
+    ProviderScope(
+      child: provider_pkg.MultiProvider(
+        providers: [
+          provider_pkg.ChangeNotifierProvider(
+            create: (_) {
+              final auth = AuthService();
+              auth.initialize();
+              return auth;
+            },
+          ),
+          provider_pkg.ChangeNotifierProvider(create: (_) => UserManagementProvider()),
+        ],
+        child: const AppEntry(),
+      ),
     ),
   );
 }
@@ -53,218 +105,13 @@ Future<void> main() async {
 class AppEntry extends StatelessWidget {
   const AppEntry({super.key});
 
-  ThemeData _buildLightTheme() {
-    const seed = Color(0xFF2563EB);
-    final scheme = ColorScheme.fromSeed(
-      seedColor: seed,
-      brightness: Brightness.light,
-    ).copyWith(
-      background: kBgNeutral,
-      surface: Colors.white,
-      error: kError,
-      onError: Colors.white,
-      onBackground: kTextPrimary,
-      onSurface: kTextPrimary,
-    );
-
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: scheme,
-      scaffoldBackgroundColor: kBgNeutral,
-      appBarTheme: AppBarTheme(
-        elevation: 0,
-        backgroundColor: scheme.primary,
-        foregroundColor: Colors.white,
-        centerTitle: false,
-      ),
-      cardTheme: CardThemeData(
-        color: Colors.white,
-        elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          textStyle: const TextStyle(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-      drawerTheme: const DrawerThemeData(
-        backgroundColor: Color(0xFF0F172A),
-      ),
-      textTheme: const TextTheme(
-        bodyLarge: TextStyle(color: kTextPrimary),
-        bodyMedium: TextStyle(color: kTextPrimary),
-        bodySmall: TextStyle(color: kTextSecondary),
-        titleLarge: TextStyle(
-          fontWeight: FontWeight.w600,
-          color: kTextPrimary,
-        ),
-        labelMedium: TextStyle(
-          color: kTextSecondary,
-        ),
-      ),
-      inputDecorationTheme: const InputDecorationTheme(
-        filled: true,
-        fillColor: Colors.white,
-        labelStyle: TextStyle(color: kTextSecondary),
-        hintStyle: TextStyle(color: kTextSecondary),
-        errorStyle: TextStyle(
-          color: kError,
-          fontSize: 12,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: kTextSecondary, width: 1),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: kTextSecondary, width: 1),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: kTextPrimary, width: 1.4),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: kError, width: 1.4),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: kError, width: 1.6),
-        ),
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      ),
-      snackBarTheme: const SnackBarThemeData(
-        backgroundColor: kTextPrimary,
-        contentTextStyle: TextStyle(color: Colors.white),
-      ),
-      dialogTheme: DialogThemeData(
-        backgroundColor: Colors.white,
-        titleTextStyle: const TextStyle(
-          color: kTextPrimary,
-          fontWeight: FontWeight.w600,
-          fontSize: 18,
-        ),
-        contentTextStyle: const TextStyle(
-          color: kTextPrimary,
-          fontSize: 14,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-      ),
-    );
-  }
-
-  ThemeData _buildDarkTheme() {
-    const seed = Color(0xFF2563EB);
-    final scheme = ColorScheme.fromSeed(
-      seedColor: seed,
-      brightness: Brightness.dark,
-    ).copyWith(
-      background: const Color(0xFF020617),
-      surface: const Color(0xFF111827),
-      error: kError,
-      onError: Colors.white,
-      onBackground: Colors.white,
-      onSurface: Colors.white,
-    );
-
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: scheme,
-      scaffoldBackgroundColor: scheme.background,
-      appBarTheme: AppBarTheme(
-        elevation: 0,
-        backgroundColor: scheme.background,
-        foregroundColor: Colors.white,
-        centerTitle: false,
-      ),
-      cardTheme: CardThemeData(
-        color: scheme.surface,
-        elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-      ),
-      drawerTheme: DrawerThemeData(
-        backgroundColor: scheme.background,
-      ),
-      textTheme: const TextTheme(
-        bodyLarge: TextStyle(color: Colors.white),
-        bodyMedium: TextStyle(color: Colors.white),
-        bodySmall: TextStyle(color: kTextSecondary),
-        titleLarge: TextStyle(
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
-        ),
-        labelMedium: TextStyle(
-          color: kTextSecondary,
-        ),
-      ),
-      inputDecorationTheme: const InputDecorationTheme(
-        filled: true,
-        fillColor: Color(0xFF0B1220),
-        labelStyle: TextStyle(color: kTextSecondary),
-        hintStyle: TextStyle(color: kTextSecondary),
-        errorStyle: TextStyle(
-          color: kError,
-          fontSize: 12,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: kTextSecondary, width: 1),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: kTextSecondary, width: 1),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: Colors.white, width: 1.4),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: kError, width: 1.4),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: kError, width: 1.6),
-        ),
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      ),
-      snackBarTheme: const SnackBarThemeData(
-        backgroundColor: kTextPrimary,
-        contentTextStyle: TextStyle(color: Colors.white),
-      ),
-      dialogTheme: DialogThemeData(
-        backgroundColor: scheme.surface,
-        titleTextStyle: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w600,
-          fontSize: 18,
-        ),
-        contentTextStyle: const TextStyle(
-          color: Colors.white,
-          fontSize: 14,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-      ),
-    );
-  }
+  // Usar AppTheme profesional con Material 3 + Google Fonts
+  ThemeData _buildLightTheme() => AppTheme.lightTheme();
+  ThemeData _buildDarkTheme() => AppTheme.darkTheme();
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AuthService>(
+    return provider_pkg.Consumer<AuthService>(
       builder: (context, auth, child) {
         debugPrint(
           '[AppEntry] -> isInitialized=${auth.isInitialized}, '
@@ -375,7 +222,7 @@ class _TablesDashboardState extends State<TablesDashboard> {
   }
 
   void _refreshData() {
-    final auth = Provider.of<AuthService>(context, listen: false);
+    final auth = provider_pkg.Provider.of<AuthService>(context, listen: false);
     setState(() {
       futureData = Future.wait([
         auth.currentUser?.canViewDashboards ?? false
@@ -387,7 +234,7 @@ class _TablesDashboardState extends State<TablesDashboard> {
   }
 
   void _logout() {
-    Provider.of<AuthService>(context, listen: false).logout();
+    provider_pkg.Provider.of<AuthService>(context, listen: false).logout();
   }
 
   void _msg(String t, {bool isError = false}) {
@@ -530,7 +377,7 @@ class _TablesDashboardState extends State<TablesDashboard> {
     required BuildContext context,
     required Widget body,
   }) {
-    final auth = Provider.of<AuthService>(context);
+    final auth = provider_pkg.Provider.of<AuthService>(context);
     final user = auth.currentUser!;
     final isSuperAdmin = user.isSuperAdmin;
     final isAdmin = user.isAdmin;
@@ -598,7 +445,7 @@ class _TablesDashboardState extends State<TablesDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = Provider.of<AuthService>(context);
+    final auth = provider_pkg.Provider.of<AuthService>(context);
     final user = auth.currentUser;
 
     if (user == null) {
@@ -1038,7 +885,8 @@ class _SideNavigation extends StatelessWidget {
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => const TableManagementScreen(),
+                          builder: (_) =>
+                          const TableManagementScreen(),
                         ),
                       );
                     },
@@ -1089,7 +937,7 @@ class _DrawerNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final auth = Provider.of<AuthService>(context, listen: false);
+    final auth = provider_pkg.Provider.of<AuthService>(context, listen: false);
 
     return Drawer(
       child: Container(
